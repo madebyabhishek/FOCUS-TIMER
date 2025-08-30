@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Square Pomodoro Timer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: black;
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border-radius: 20px; 
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+            padding: 35px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 70%);
+            z-index: -1;
+            transform: rotate(30deg);
+        }
+        
+        h1 {
+            color: white;
+            margin-bottom: 25px;
+            font-size: 32px;
+            font-weight: 700;
+            text-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            letter-spacing: 1.5px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .timer-display {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 0 auto 30px;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .outer-square {
+            width: 280px;
+            height: 280px;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+        }
+        
+        .outer-square::before {
+            content: '';
+            position: absolute;
+            width: 260px;
+            height: 260px;
+            border-radius: 10px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.2);
+            animation: rotate 20s linear infinite;
+        }
+        
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .progress-square {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 280px;
+            border-radius: 15px;
+            background: linear-gradient(to bottom, #4ecdc4 var(--progress), transparent 0);
+            mask: linear-gradient(#0000 65%, #000 66%);
+            -webkit-mask: linear-gradient(#0000 65%, #000 66%);
+            transition: all 1s linear;
+            filter: drop-shadow(0 0 10px rgba(78, 205, 196, 0.5));
+        }
+        
+        .inner-square {
+            width: 230px;
+            height: 230px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.2);
+            position: relative;
+            z-index: 2;
+            backdrop-filter: blur(8px);
+            animation: glow 3s infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); }
+            to { box-shadow: 0 0 20px rgba(255, 255, 255, 0.3); }
+        }
+        
+        #timer {
+            font-size: 60px;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 2px 15px rgba(0, 0, 0, 0.3);
+            margin-bottom: 5px;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+        }
+        
+        #mode-text {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.85);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 16px 24px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+        
+        button:hover::before {
+            left: 100%;
+        }
+        
+        button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        #start-btn {
+            background:#ffffff;
+            color:rgb(0, 0, 0);
+        }
+        
+        #pause-btn {
+            background:#bbbbbb;
+            color: rgb(0, 0, 0);
+        }
+        
+        #reset-btn {
+            background: #aaaaaa;
+            color: rgb(0, 0, 0);
+        }
+        
+        #skip-btn {
+            background: #8b8989;
+            color: rgb(0, 0, 0);
+        }
+        
+        .session-type {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 6px;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .session-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            flex: 1;
+            color: rgba(255, 255, 255, 0.7);
+            transition: all 0.3s ease;
+        }
+        
+        .session-btn.active {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .stat-box {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 5px;
+        }
+        
+        .settings {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .settings h3 {
+            margin-bottom: 20px;
+            color: white;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+        
+        .time-settings {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .time-control {
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .time-control label {
+            display: block;
+            margin-bottom: 10px;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+        }
+        
+        .time-control input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .time-control input:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+        }
+        
+        .task-input {
+            margin-top: 25px;
+        }
+        
+        #task {
+            width: 100%;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+            backdrop-filter: blur(5px);
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        #task:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+        }
+        
+        #task::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .completed-tasks {
+            margin-top: 20px;
+            text-align: left;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .completed-tasks h4 {
+            color: white;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        #completed-list {
+            list-style-type: none;
+        }
+        
+        #completed-list li {
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            color: white;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #ff5e62;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0;
+            width: auto;
+            box-shadow: none;
+        }
+        
+        .delete-btn:hover {
+            transform: scale(1.2);
+            box-shadow: none;
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 18px 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            pointer-events: none;
+            z-index: 1000;
+            color: #333;
+            font-weight: 600;
+        }
+        
+      
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            animation: float-particle 15s infinite linear;
+        }
+        
+        @keyframes float-particle {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        /* Square animation elements */
+        .square-element {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            animation: square-float 10s infinite linear;
+        }
+        
+        @keyframes square-float {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.5;
+            }
+            90% {
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        /* Responsive design */
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+                border-radius: 15px;
+            }
+            
+            h1 {
+                font-size: 28px;
+            }
+            
+            .timer-display {
+                width: 220px;
+                height: 220px;
+            }
+            
+            .outer-square, .progress-square {
+                width: 220px;
+                height: 220px;
+            }
+            
+            .outer-square::before {
+                width: 200px;
+                height: 200px;
+            }
+            
+            .inner-square {
+                width: 180px;
+                height: 180px;
+            }
+            
+            #timer {
+                font-size: 46px;
+            }
+            
+            button {
+                padding: 14px 18px;
+                font-size: 14px;
+            }
+            
+            .session-btn {
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+            
+            .time-settings {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .time-control {
+                min-width: 100%;
+            }
+            
+            .stats {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+        
+        @media (max-width: 400px) {
+            .controls {
+                flex-direction: column;
+            }
+            
+            button {
+                width: 100%;
+            }
+            
+            .session-type {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><i class="fas fa-clock"></i> FOCUS TIMER</h1>
+        
+        <div class="timer-display">
+            <div class="outer-square">
+                <div class="progress-square" id="progress-square"></div>
+                <div class="inner-square">
+                    <div id="timer">25:00</div>
+                    <div id="mode-text">Focus Time</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="session-type">
+            <button class="session-btn active" id="pomodoro-btn">Focus</button>
+            <button class="session-btn" id="short-break-btn">Short Break</button>
+            <button class="session-btn" id="long-break-btn">Long Break</button>
+        </div>
+        
+        <div class="controls">
+            <button id="start-btn"><i class="fas fa-play"></i> Start</button>
+            <button id="pause-btn"><i class="fas fa-pause"></i> Pause</button>
+            <button id="reset-btn"><i class="fas fa-redo"></i> Reset</button>
+            <button id="skip-btn"><i class="fas fa-forward"></i> Skip</button>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-value" id="session-count">1</div>
+                <div class="stat-label">Session</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="completed-count">0</div>
+                <div class="stat-label">Completed</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="focus-time">0</div>
+                <div class="stat-label">Focus Time</div>
+            </div>
+        </div>
+        
+        <div class="task-input">
+            <input type="text" id="task" placeholder="What are you working on?">
+        </div>
+        
+        <div class="completed-tasks">
+            <h4>Completed Tasks</h4>
+            <ul id="completed-list"></ul>
+        </div>
+        
+        <div class="settings">
+            <h3>Timer Settings</h3>
+            <div class="time-settings">
+                <div class="time-control">
+                    <label for="pomodoro-length">Focus (min)</label>
+                    <input type="number" id="pomodoro-length" min="1" max="60" value="25">
+                </div>
+                <div class="time-control">
+                    <label for="short-break-length">Short Break (min)</label>
+                    <input type="number" id="short-break-length" min="1" max="30" value="5">
+                </div>
+                <div class="time-control">
+                    <label for="long-break-length">Long Break (min)</label>
+                    <input type="number" id="long-break-length" min="1" max="60" value="15">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+
+
+    <div class="particles" id="particles"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const timerDisplay = document.getElementById('timer');
+            const startBtn = document.getElementById('start-btn');
+            const pauseBtn = document.getElementById('pause-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const skipBtn = document.getElementById('skip-btn');
+            const pomodoroBtn = document.getElementById('pomodoro-btn');
+            const shortBreakBtn = document.getElementById('short-break-btn');
+            const longBreakBtn = document.getElementById('long-break-btn');
+            const pomodoroLengthInput = document.getElementById('pomodoro-length');
+            const shortBreakLengthInput = document.getElementById('short-break-length');
+            const longBreakLengthInput = document.getElementById('long-break-length');
+            const sessionCountElement = document.getElementById('session-count');
+            const completedCountElement = document.getElementById('completed-count');
+            const focusTimeElement = document.getElementById('focus-time');
+            const progressSquare = document.getElementById('progress-square');
+            const modeText = document.getElementById('mode-text');
+            const notification = document.getElementById('notification');
+            const taskInput = document.getElementById('task');
+            const completedList = document.getElementById('completed-list');
+            const particlesContainer = document.getElementById('particles');
+            
+            // Create particles and square elements
+            createParticles();
+            createSquareElements();
+            
+            // Timer variables
+            let timer;
+            let timeLeft;
+            let isRunning = false;
+            let currentMode = 'pomodoro';
+            let sessionCount = 1;
+            let completedCount = 0;
+            let totalFocusTime = 0;
+            let totalTime = 0;
+            
+            // Initial timer values in seconds
+            let pomodoroTime = 25 * 60;
+            let shortBreakTime = 5 * 60;
+            let longBreakTime = 15 * 60;
+            
+            // Initialize timer
+            updateTimerDisplay(pomodoroTime);
+            updateProgressSquare(pomodoroTime, pomodoroTime);
+            
+            // Event listeners for mode buttons
+            pomodoroBtn.addEventListener('click', () => switchMode('pomodoro'));
+            shortBreakBtn.addEventListener('click', () => switchMode('short-break'));
+            longBreakBtn.addEventListener('click', () => switchMode('long-break'));
+            
+            // Event listeners for control buttons
+            startBtn.addEventListener('click', startTimer);
+            pauseBtn.addEventListener('click', pauseTimer);
+            resetBtn.addEventListener('click', resetTimer);
+            skipBtn.addEventListener('click', skipSession);
+            
+            // Event listeners for settings inputs
+            pomodoroLengthInput.addEventListener('change', updateSettings);
+            shortBreakLengthInput.addEventListener('change', updateSettings);
+            longBreakLengthInput.addEventListener('change', updateSettings);
+            
+            // Event listener for task input
+            taskInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && taskInput.value.trim() !== '') {
+                    addCompletedTask(taskInput.value.trim());
+                    taskInput.value = '';
+                }
+            });
+            
+            // Switch between timer modes
+            function switchMode(mode) {
+                // Reset current timer
+                clearInterval(timer);
+                isRunning = false;
+                
+                // Update active button
+                pomodoroBtn.classList.remove('active');
+                shortBreakBtn.classList.remove('active');
+                longBreakBtn.classList.remove('active');
+                
+                // Set new mode
+                currentMode = mode;
+                
+                // Update timer based on mode
+                switch(mode) {
+                    case 'pomodoro':
+                        pomodoroBtn.classList.add('active');
+                        timeLeft = pomodoroTime;
+                        totalTime = pomodoroTime;
+                        modeText.textContent = 'Focus Time';
+                        break;
+                    case 'short-break':
+                        shortBreakBtn.classList.add('active');
+                        timeLeft = shortBreakTime;
+                        totalTime = shortBreakTime;
+                        modeText.textContent = 'Short Break';
+                        break;
+                    case 'long-break':
+                        longBreakBtn.classList.add('active');
+                        timeLeft = longBreakTime;
+                        totalTime = longBreakTime;
+                        modeText.textContent = 'Long Break';
+                        break;
+                }
+                
+                updateTimerDisplay(timeLeft);
+                updateProgressSquare(timeLeft, totalTime);
+            }
+            
+            // Start the timer
+            function startTimer() {
+                if (isRunning) return;
+                
+                isRunning = true;
+                timer = setInterval(() => {
+                    timeLeft--;
+                    
+                    if (currentMode === 'pomodoro') {
+                        totalFocusTime++;
+                        updateFocusTime();
+                    }
+                    
+                    updateTimerDisplay(timeLeft);
+                    updateProgressSquare(timeLeft, totalTime);
+                    
+                    if (timeLeft === 0) {
+                        clearInterval(timer);
+                        isRunning = false;
+                        
+                        // Show notification
+                        showNotification();
+                        
+                        // Handle session completion
+                        if (currentMode === 'pomodoro') {
+                            completedCount++;
+                            completedCountElement.textContent = completedCount;
+                            sessionCount++;
+                            sessionCountElement.textContent = sessionCount;
+                            
+                            if (sessionCount <= 4) {
+                                // After pomodoro, take a short break
+                                switchMode('short-break');
+                            } else {
+                                // After 4 pomodoros, take a long break and reset session count
+                                switchMode('long-break');
+                                sessionCount = 0;
+                                sessionCountElement.textContent = sessionCount;
+                            }
+                        } else {
+                            // After a break, go back to pomodoro
+                            switchMode('pomodoro');
+                        }
+                    }
+                }, 1000);
+            }
+            
+            // Pause the timer
+            function pauseTimer() {
+                clearInterval(timer);
+                isRunning = false;
+            }
+            
+            // Reset the timer to the initial time for the current mode
+            function resetTimer() {
+                clearInterval(timer);
+                isRunning = false;
+                
+                switch(currentMode) {
+                    case 'pomodoro':
+                        timeLeft = pomodoroTime;
+                        totalTime = pomodoroTime;
+                        break;
+                    case 'short-break':
+                        timeLeft = shortBreakTime;
+                        totalTime = shortBreakTime;
+                        break;
+                    case 'long-break':
+                        timeLeft = longBreakTime;
+                        totalTime = longBreakTime;
+                        break;
+                }
+                
+                updateTimerDisplay(timeLeft);
+                updateProgressSquare(timeLeft, totalTime);
+            }
+            
+            // Skip the current session
+            function skipSession() {
+                clearInterval(timer);
+                isRunning = false;
+                
+                if (currentMode === 'pomodoro') {
+                    switchMode('short-break');
+                } else {
+                    switchMode('pomodoro');
+                }
+            }
+            
+            // Update timer display
+            function updateTimerDisplay(seconds) {
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = seconds % 60;
+                timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+            }
+            
+            // Update progress square
+            function updateProgressSquare(timeLeft, totalTime) {
+                const progress = 100 - (timeLeft / totalTime * 100);
+                progressSquare.style.setProperty('--progress', `${progress}%`);
+            }
+            
+            // Update focus time display
+            function updateFocusTime() {
+                const hours = Math.floor(totalFocusTime / 3600);
+                const minutes = Math.floor((totalFocusTime % 3600) / 60);
+                focusTimeElement.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            }
+            
+            // Update timer settings
+            function updateSettings() {
+                pomodoroTime = parseInt(pomodoroLengthInput.value) * 60;
+                shortBreakTime = parseInt(shortBreakLengthInput.value) * 60;
+                longBreakTime = parseInt(longBreakLengthInput.value) * 60;
+                
+                // If current mode is being updated, reset the timer
+                if (!isRunning) {
+                    switch(currentMode) {
+                        case 'pomodoro':
+                            timeLeft = pomodoroTime;
+                            totalTime = pomodoroTime;
+                            break;
+                        case 'short-break':
+                            timeLeft = shortBreakTime;
+                            totalTime = shortBreakTime;
+                            break;
+                        case 'long-break':
+                            timeLeft = longBreakTime;
+                            totalTime = longBreakTime;
+                            break;
+                    }
+                    updateTimerDisplay(timeLeft);
+                    updateProgressSquare(timeLeft, totalTime);
+                }
+            }
+            
+           
+         
+            
+            // Add completed task
+            function addCompletedTask(taskText) {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    ${taskText}
+                    <button class="delete-btn"><i class="fas fa-times"></i></button>
+                `;
+                
+                li.querySelector('.delete-btn').addEventListener('click', () => {
+                    li.classList.add('fade-out');
+                    setTimeout(() => {
+                        li.remove();
+                    }, 500);
+                });
+                
+                completedList.appendChild(li);
+            }
+            
+            // Create particles
+            function createParticles() {
+                const colors = ['rgba(255,255,255,0.3)', 'rgba(78,205,196,0.3)', 'rgba(255,255,255,0.2)'];
+                
+                for (let i = 0; i < 30; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('particle');
+                    
+                    const size = Math.random() * 10 + 2;
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    
+                    particle.style.left = `${Math.random() * 100}%`;
+                    particle.style.animationDuration = `${15 + Math.random() * 20}s`;
+                    particle.style.animationDelay = `-${Math.random() * 20}s`;
+                    particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    
+                    particlesContainer.appendChild(particle);
+                }
+            }
+            
+            // Create square animation elements
+            function createSquareElements() {
+                const container = document.querySelector('.container');
+                const colors = ['rgba(255,255,255,0.1)', 'rgba(78,205,196,0.1)', 'rgba(255,107,107,0.1)'];
+                
+                for (let i = 0; i < 15; i++) {
+                    const square = document.createElement('div');
+                    square.classList.add('square-element');
+                    
+                    const size = Math.random() * 20 + 5;
+                    square.style.width = `${size}px`;
+                    square.style.height = `${size}px`;
+                    
+                    square.style.left = `${Math.random() * 100}%`;
+                    square.style.animationDuration = `${10 + Math.random() * 15}s`;
+                    square.style.animationDelay = `-${Math.random() * 15}s`;
+                    square.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    
+                    container.appendChild(square);
+                }
+            }
+           
+        });
+    </script>
+</body>
+</html>
